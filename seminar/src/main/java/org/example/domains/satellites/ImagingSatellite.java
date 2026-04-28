@@ -1,28 +1,27 @@
 package org.example.domains.satellites;
 
-// Класс ImagingSatellite соответствует спутнику дистанционного зондирования Земли (ДЗЗ)
-public class ImagingSatellite extends Satellite {
-    private final double resolution;
-    private int photosTaken;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-    // Конструктор класса ImagingSatellite принимает название спутника, уровень заряда, разрешение изображения
+@Entity
+@Table(name = "imaging_satellite")
+@DiscriminatorValue("IMAGING")
+@Getter
+@NoArgsConstructor
+public class ImagingSatellite extends Satellite {
+
+    @Column(name = "resolution", nullable = false)
+    private double resolution;
+
+    @Column(name = "photos_taken", nullable = false)
+    private int photosTaken = 0;
+
     public ImagingSatellite(String name, double batteryLevel, double resolution) {
         super(name, batteryLevel);
-        this.resolution  = resolution;
-        this.photosTaken = 0;
+        this.resolution = resolution;
     }
 
-    // Геттер getResolution возвращает разрешение изображения
-    public double getResolution() {
-        return resolution;
-    }
-
-    // Геттер getPhotosTaken возвращает количество снятых изображений
-    public int getPhotosTaken() {
-        return photosTaken;
-    }
-
-    // Метод takePhoto делает снимок территории
     private void takePhoto() {
         if (state.isActive()) {
             photosTaken++;
@@ -30,11 +29,10 @@ public class ImagingSatellite extends Satellite {
         }
     }
 
-    // Метод performMission выполняет миссию спутника, а именно производит съемку территории
     @Override
     public void performMission() {
         if (state.isActive()) {
-            System.out.println(name + ": Съемка территории с разрешением " + resolution + " м/пиксель");
+            System.out.println(name + ": Съемка с разрешением " + resolution + " м/пиксель");
             takePhoto();
             energy.consume(0.08);
         } else {
@@ -42,15 +40,9 @@ public class ImagingSatellite extends Satellite {
         }
     }
 
-    // Метод toString выводит информацию о спутнике в виде строки
     @Override
     public String toString() {
-        return "ImagingSatellite{" +
-                "resolution=" + resolution +
-                ", photosTaken=" + photosTaken +
-                ", name=" + name + '\'' +
-                ", isActive=" + state +
-                ", batteryLevel=" + energy +
-                '}';
+        return "ImagingSatellite{resolution=" + resolution + ", photosTaken=" + photosTaken +
+                ", name='" + name + "', state=" + state + ", energy=" + energy + '}';
     }
 }

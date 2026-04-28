@@ -1,26 +1,28 @@
 package org.example.domains.satellites;
 
-// Класс CommunicationSatellite соответствует спутнику связи
-public class CommunicationSatellite extends Satellite {
-    private final double bandwidth;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-    // Конструктор класса CommunicationSatellite принимает название спутника, уровень заряда, пропускную способность
+@Entity
+@Table(name = "communication_satellite")
+@DiscriminatorValue("COMMUNICATION")
+@Getter
+@NoArgsConstructor
+public class CommunicationSatellite extends Satellite {
+
+    @Column(name = "bandwidth", nullable = false)
+    private double bandwidth;
+
     public CommunicationSatellite(String name, double batteryLevel, double bandwidth) {
         super(name, batteryLevel);
         this.bandwidth = bandwidth;
     }
 
-    // Геттер getBandwidth возвращает пропускную способность в Мбит/c
-    public double getBandwidth() {
-        return bandwidth;
-    }
-
-    // Метод sendData принимает dataAmount и выполняет передачу dataAmount Мбит данных
     private void sendData(double dataAmount) {
         System.out.println(name + ": Отправил " + dataAmount + " Мбит данных!");
     }
 
-    // Метод performMission выполняет миссию спутника, а именно передает данные
     @Override
     public void performMission() {
         if (state.isActive()) {
@@ -32,14 +34,9 @@ public class CommunicationSatellite extends Satellite {
         }
     }
 
-    // Метод toString выводит информацию о спутнике в виде строки
     @Override
     public String toString() {
-        return "ImagingSatellite{" +
-                "bandwidth=" + bandwidth +
-                ", name=" + name + '\'' +
-                ", isActive=" + state +
-                ", batteryLevel=" + energy +
-                '}';
+        return "CommunicationSatellite{bandwidth=" + bandwidth + ", name='" + name +
+                "', state=" + state + ", energy=" + energy + '}';
     }
 }

@@ -1,52 +1,64 @@
 package org.example.domains.satellites;
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.example.constants.EnergySystemConstants;
 
-// Абстрактный класс Satellite предоставляет абстракцию спутника
+@Entity
+@Table(name = "satellite")
+@Inheritance(strategy = InheritanceType.JOINED)
+@DiscriminatorColumn(name = "satellite_type", discriminatorType = DiscriminatorType.STRING)
+@Getter
+@NoArgsConstructor
 public abstract class Satellite {
-    protected String    name;
-    protected SatelliteState state;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "name", nullable = false)
+    protected String name;
+
+    // SatelliteState — маленький value object без самостоятельного смысла → @Embedded
+    @Embedded
+    protected SatelliteState state = new SatelliteState();
+
+    // EnergySystem — требует отдельного доступа → @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @JoinColumn(name = "energy_system_id", unique = true)
     protected EnergySystem energy;
 
-    // Конструктор абстрактного класса Satellite принимает название и уровень заряда спутника
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "constellation_id")
+    protected SatelliteConstellation constellation;
+
     public Satellite(String name, double batteryLevel) {
-        this.name       = name;
-        this.energy     = EnergySystem.builder()
+        this.name = name;
+        this.energy = EnergySystem.builder()
                 .batteryLevel(batteryLevel)
                 .lowBatteryThreshold(EnergySystemConstants.LOW_BATTERY_THRESHOLD)
                 .maxBattery(EnergySystemConstants.MAX_BATTERY)
                 .minBattery(EnergySystemConstants.MIN_BATTERY)
                 .build();
-        this.state      = new SatelliteState();
-        System.out.println("Создан спутник: " + name + " (заряд" + (int)(getEnergy().getBatteryLevel() * 100) + "%)");
+        this.state = new SatelliteState();
+        System.out.println("Создан спутник: " + name + " (заряд " + (int)(batteryLevel * 100) + "%)");
     }
 
-    // Геттер getName возвращает название спутника
-    public String getName() {
-        return name;
-    }
+    public EnergySystem getEnergy() { return energy; }
+    public SatelliteState getState() { return state; }
 
-    // Геттер SatelliteState возвращает состояние спутника
-    public SatelliteState getState() {
-        return state;
-    }
-
-    // Геттер getEnergy возвращает уровень заряда  спутника
-    public EnergySystem getEnergy() {
-        return energy;
-    }
-
-    // Метод activate производит активацию спутника, возвращает true, если успешно, false, если не успешно
     public boolean activate() {
         if (state.activate(energy.hasSufficientPower())) {
             System.out.println("✅ " + name + ": Активация успешна");
             return true;
         }
-        System.out.println("❌ " + name + ": Ошибка активации (заряд: " + (int)(getEnergy().getBatteryLevel() * 100) + "%)");
+        System.out.println("❌ " + name + ": Ошибка активации");
         return false;
     }
 
-    // Метод deactivate производит деактивацию спутника
     public void deactivate() {
         if (state.isActive()) {
             state.deactivate();
@@ -54,6 +66,5 @@ public abstract class Satellite {
         }
     }
 
-    // Абстрактный метод performMission выполняет миссию спутника
     public abstract void performMission();
 }

@@ -44,4 +44,4 @@ services:
 
 networks:
   space-net:
-    driver: bridge   # пользовательская сеть — встроенный DNS по имени контейнера
+    driver: bridge

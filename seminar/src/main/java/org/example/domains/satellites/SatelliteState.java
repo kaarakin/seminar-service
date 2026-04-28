@@ -1,12 +1,18 @@
 package org.example.domains.satellites;
 
-public class SatelliteState {
-    private boolean isActive = false;
-    private String statusMessage;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import lombok.Getter;
 
-    public SatelliteState() {
-        this.statusMessage = "Не активирован";
-    }
+@Embeddable
+@Getter
+public class SatelliteState {
+
+    @Column(name = "state_is_active", nullable = false)
+    private boolean isActive = false;
+
+    @Column(name = "state_status_msg", nullable = false)
+    private String statusMessage = "Не активирован";
 
     public boolean activate(boolean hasSufficientPower) {
         if (hasSufficientPower && !isActive) {
@@ -14,7 +20,6 @@ public class SatelliteState {
             statusMessage = "Активен";
             return true;
         }
-
         statusMessage = hasSufficientPower ? "Уже активен" : "Недостаточно энергии";
         return false;
     }
@@ -24,19 +29,12 @@ public class SatelliteState {
         statusMessage = "Деактивирован";
     }
 
-    public boolean isActive() {
-        return isActive;
-    }
-
     public String getStatus() {
         return statusMessage;
     }
 
     @Override
     public String toString() {
-        return "SatelliteState{" +
-                "isActive=" + isActive +
-                ", statusMessage'" + statusMessage + '\'' +
-                '}';
+        return "SatelliteState{isActive=" + isActive + ", statusMessage='" + statusMessage + "'}";
     }
 }
