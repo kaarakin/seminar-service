@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package telemetry;
+
+option java_package = "org.example.telemetry.grpc";
+option java_multiple_files = true;
+
+service TelemetryService {
+  rpc StreamTelemetry (TelemetryRequest) returns (stream TelemetryUpdate);
+}
+
+message TelemetryRequest {
+  string satellite_id = 1;
+}
+
+message TelemetryUpdate {
+  string satellite_id   = 1;
+  string satellite_name = 2;
+  double temp_internal  = 3;
+  double temp_external  = 4;
+  int64  timestamp      = 5;
+}

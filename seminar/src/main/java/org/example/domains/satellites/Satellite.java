@@ -21,11 +21,9 @@ public abstract class Satellite {
     @Column(name = "name", nullable = false)
     protected String name;
 
-    // SatelliteState — маленький value object без самостоятельного смысла → @Embedded
     @Embedded
     protected SatelliteState state = new SatelliteState();
 
-    // EnergySystem — требует отдельного доступа → @OneToOne
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JoinColumn(name = "energy_system_id", unique = true)
     protected EnergySystem energy;
@@ -34,6 +32,14 @@ public abstract class Satellite {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "constellation_id")
     protected SatelliteConstellation constellation;
+
+    @Setter
+    @Column(name = "temp_internal")
+    protected Double tempInternal;
+
+    @Setter
+    @Column(name = "temp_external")
+    protected Double tempExternal;
 
     public Satellite(String name, double batteryLevel) {
         this.name = name;
