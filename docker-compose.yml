@@ -1,5 +1,22 @@
 services:
 
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: spacedb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    networks:
+      - space-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   server:
     build:
       context: ./seminar
@@ -8,8 +25,17 @@ services:
     container_name: server
     environment:
       - SERVER_PORT=8080
+      - DB_URL=jdbc:postgresql://postgres:5432/spacedb
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - TELEMETRY_HOST=telemetry-service
     ports:
       - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      telemetry-service:
+        condition: service_started
     networks:
       - space-net
     healthcheck:
@@ -27,10 +53,10 @@ services:
     container_name: mission-service
     depends_on:
       server:
-        condition: service_healthy   # ждём, пока сервер пройдёт healthcheck
+        condition: service_healthy
     environment:
       - SERVER_PORT=8081
-      - SERVER_URL=http://server:8080  # имя контейнера работает как DNS в пользовательской сети
+      - SERVER_URL=http://server:8080
     ports:
       - "8081:8081"
     networks:
@@ -41,6 +67,17 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+
+  telemetry-service:
+    build:
+      context: ./telemetry-service
+      dockerfile: Dockerfile
+    image: telemetry-service:v1.0.0
+    container_name: telemetry-service
+    ports:
+      - "9091:9091"
+    networks:
+      - space-net
 
 networks:
   space-net:
