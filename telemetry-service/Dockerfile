@@ -1,33 +1,27 @@
-# ──────────────────────────────────────────
 # Build stage
-# ──────────────────────────────────────────
-FROM gradle:8.11.1-jdk21 AS build
+FROM gradle:8.14.1-jdk21 AS builder
 WORKDIR /app
 
+# Кэши зависимостей
 COPY build.gradle.kts settings.gradle.kts ./
-COPY gradle gradle
-RUN gradle dependencies --no-daemon 2>/dev/null || true
+COPY --chown=gradle:gradle . .
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
+RUN gradle dependencies --refresh-dependencies && \
+    gradle build -x test --no-daemon
 
-COPY --chown=gradle:gradle src src
-RUN gradle bootJar -x test --no-daemon && \
-    find /app/build/libs -name "*.jar" -not -name "*-plain.jar" | head -1 | \
-    xargs -I{} cp {} /app/app.jar
-
-# ──────────────────────────────────────────
 # Run stage
-# ──────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
 
+# Создание непривилегированного пользователя
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-WORKDIR /app
+# Копирование только JAR из builder
+COPY --from=builder --chown=appuser:appgroup /app/build/libs/*.jar app.jar
 
-COPY --from=build /app/app.jar app.jar
-
-RUN chown appuser:appgroup app.jar
-
-USER appuser
-
+# Открытие порт
 EXPOSE 9091
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Запуск от непривилегированного пользователя
+USER appuser
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
