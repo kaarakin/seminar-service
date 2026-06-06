@@ -5,7 +5,6 @@ WORKDIR /app
 # Кэши зависимостей
 COPY build.gradle.kts settings.gradle.kts ./
 COPY --chown=gradle:gradle . .
-RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 RUN gradle dependencies --refresh-dependencies && \
     gradle build -x test --no-daemon
 
