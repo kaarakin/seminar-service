@@ -12,15 +12,31 @@ spring:
     name: telemetry-service
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:default}
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:postgres}:5432/${DB_NAME:telemetry_db}?sslmode=disable&connectTimeout=10&socketTimeout=30
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
   kafka:
-    bootstrap-servers: kafka:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
     consumer:
       group-id: ${KAFKA_GROUP_ID:telemetry-service-group}
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
-      properties:
-        protobuf.deserializer.message.type: constellation.events.proto.SatelliteEvent
+      # Отключаем автокоммит offset — управляем вручную через транзакцию
+      enable-auto-commit: false
+    listener:
+      ack-mode: RECORD
 
 management:
   endpoints:
