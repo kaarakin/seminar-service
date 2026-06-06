@@ -1,6 +1,5 @@
 package constellation.Service.SpaceOperationCenterService;
 
-import constellation.Kafka.SatelliteEventPublisher;
 import constellation.Model.Domain.Constellation.SatelliteConstellation;
 import constellation.Model.Domain.Exception.SpaceOperationException;
 import constellation.Model.Domain.LogExecutionTime.LogExecutionTime;
@@ -9,6 +8,9 @@ import constellation.Model.Domain.Satellite.ImagingSatellite;
 import constellation.Model.Domain.Satellite.Satellite;
 import constellation.Model.Domain.Satellite.SatelliteParam.SatelliteParam;
 import constellation.Model.Domain.Satellite.SatelliteParam.SatelliteType;
+import constellation.Outbox.OutboxEvent;
+import constellation.Outbox.OutboxEventType;
+import constellation.Outbox.OutboxRepository;
 import constellation.Service.ConstellationService.DTO.ConstellationStatusDTO;
 import constellation.Service.ConstellationService.ServiceDB.ConstellationService;
 import constellation.Service.SatelliteService.SatelliteService;
@@ -26,7 +28,7 @@ public class SpaceOperationCenterService {
 
   private final ConstellationService constellationService;
   private final SatelliteService satelliteService;
-  private final SatelliteEventPublisher eventPublisher;
+  private final OutboxRepository outboxRepository;
 
   private final Map<SatelliteType, Class<? extends Satellite>> LUT_TYPES = Map.of(
       SatelliteType.COMMUNICATION, CommunicationSatellite.class,
@@ -46,7 +48,10 @@ public class SpaceOperationCenterService {
       try {
         Satellite satellite = satelliteService.createSatellite(satelliteParam);
         constellationService.addSatelliteToConstellation(request.getConstellationName(), satellite);
-        eventPublisher.publishSatelliteAdded(satellite);
+        String payload = String.format(
+            "{\"satelliteId\":%d,\"constellationName\":\"%s\"}",
+            satellite.getId(), request.getConstellationName());
+        outboxRepository.save(new OutboxEvent(satellite.getId(), OutboxEventType.CREATED, payload));
       } catch (SpaceOperationException e) {
         System.out.println(e.getMessage());
       }
@@ -147,7 +152,8 @@ public class SpaceOperationCenterService {
     Long satelliteId = satellite.getId();  // сохраняем ID до удаления
     boolean result = constellationService.deleteSatellite(constellationName, satelliteName);
     if (result) {
-      eventPublisher.publishSatelliteRemoved(satelliteId);
+      String payload = String.format("{\"satelliteId\":%d}", satelliteId);
+      outboxRepository.save(new OutboxEvent(satelliteId, OutboxEventType.DELETED, payload));
     }
     return result;
   }

@@ -39,3 +39,7 @@ grpc:
     telemetry-service:
       address: 'static://telemetry-service:9091'
       negotiationType: PLAINTEXT
+
+outbox:
+  scheduler:
+    interval-ms: 5000
