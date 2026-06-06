@@ -69,6 +69,7 @@ services:
       - app-network
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 5s
@@ -92,6 +93,10 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - KAFKA_TOPIC_SATELLITE_EVENTS=satellite-events
       - KAFKA_GROUP_ID=telemetry-service-group
+      - DB_HOST=postgres
+      - DB_NAME=telemetry_db
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgres
     ports:
       - "9091:9091"
     networks:
