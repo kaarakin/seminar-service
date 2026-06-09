@@ -7,6 +7,9 @@ import constellation.Repository.SatellitesRepository;
 import java.util.ArrayList;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,13 +21,8 @@ public class ConstellationService {
   private final ConstellationsRepository repository;
   private final SatellitesRepository satellitesRepository;
 
-  /**
-   * Проверяет корректность объекта группировки: он не должен быть {@code null}, а его название —
-   * ненулевым и не пустым/не состоящим только из пробелов.
-   *
-   * @param constellation проверяемая группировка
-   * @return {@code true}, если объект валиден, иначе {@code false}
-   */
+  // ─── Вспомогательные методы валидации ────────────────────────────────────
+
   private boolean isConstellationCorrect(SatelliteConstellation constellation) {
     if (constellation == null) {
       return false;
@@ -33,13 +31,6 @@ public class ConstellationService {
         .isBlank();
   }
 
-  /**
-   * Проверяет корректность названия группировки: оно не должно быть {@code null} и не должно быть
-   * пустой или содержащей только пробелы строкой.
-   *
-   * @param constellationName название группировки
-   * @return {@code true}, если название валидно, иначе {@code false}
-   */
   private boolean isConstellationCorrect(String constellationName) {
     if (constellationName == null) {
       return false;
@@ -47,19 +38,24 @@ public class ConstellationService {
     return !constellationName.isBlank();
   }
 
-  /**
-   * Проверяет корректность спутника: он не должен быть {@code null}, а его имя — ненулевым и не
-   * пустым/не состоящим только из пробелов.
-   *
-   * @param satellite проверяемый спутник
-   * @return {@code true}, если спутник валиден, иначе {@code false}
-   */
   private boolean isSatelliteCorrect(Satellite satellite) {
     if (satellite == null) {
       return false;
     }
     return (satellite.getName() != null) && !satellite.getName().isBlank();
   }
+
+  // ─── Кэшируемые методы чтения ────────────────────────────────────────────
+
+  /**
+   * Получить группировку по имени. Кэш: constellation::{name}, TTL 15 мин.
+   */
+  @Cacheable(value = "constellation", key = "#name")
+  public SatelliteConstellation getConstellationByName(String name) {
+    return repository.findByConstellationName(name).orElse(null);
+  }
+
+  // ─── Методы записи с инвалидацией кэша ───────────────────────────────────
 
   @Transactional
   public void createAndSaveConstellation(String name) {
@@ -68,16 +64,22 @@ public class ConstellationService {
       return;
     }
     if (isConstellationCorrect(name)) {
-      SatelliteConstellation constellation = new SatelliteConstellation.ConstellationBuilder().setConstellationName(
-          name).build();
+      SatelliteConstellation constellation = new SatelliteConstellation.ConstellationBuilder()
+          .setConstellationName(name).build();
       repository.save(constellation);
     }
   }
 
+  /**
+   * Добавить спутник в группировку — инвалидирует кэш группировки и список всех спутников.
+   */
   @Transactional
+  @Caching(evict = {
+      @CacheEvict(value = "constellation", key = "#constellationName"),
+      @CacheEvict(value = "satellites::all", allEntries = true)
+  })
   public void addSatelliteToConstellation(String constellationName, Satellite satellite) {
-    SatelliteConstellation constellation = repository.findByConstellationName(
-            constellationName)
+    SatelliteConstellation constellation = repository.findByConstellationName(constellationName)
         .orElseThrow(
             () -> new IllegalArgumentException("Группировка не найдена: " + constellationName));
     satellite.setConstellation(constellation);
@@ -87,8 +89,7 @@ public class ConstellationService {
 
   @Transactional
   public void executeConstellationMission(String constellationName) {
-    SatelliteConstellation constellation = repository.findByConstellationName(
-            constellationName)
+    SatelliteConstellation constellation = repository.findByConstellationName(constellationName)
         .orElseThrow(
             () -> new IllegalArgumentException("Группировка не найдена: " + constellationName));
     if (constellation != null) {
@@ -99,8 +100,7 @@ public class ConstellationService {
 
   @Transactional
   public void activateAllSatellites(String constellationName) {
-    SatelliteConstellation constellation = repository.findByConstellationName(
-            constellationName)
+    SatelliteConstellation constellation = repository.findByConstellationName(constellationName)
         .orElseThrow(
             () -> new IllegalArgumentException("Группировка не найдена: " + constellationName));
     if (constellation != null) {
@@ -111,8 +111,7 @@ public class ConstellationService {
 
   @Transactional
   public void showConstellationStatus(String constellationName) {
-    SatelliteConstellation constellation = repository.findByConstellationName(
-            constellationName)
+    SatelliteConstellation constellation = repository.findByConstellationName(constellationName)
         .orElseThrow(
             () -> new IllegalArgumentException("Группировка не найдена: " + constellationName));
     if (constellation != null) {
@@ -123,7 +122,14 @@ public class ConstellationService {
     }
   }
 
+  /**
+   * Удалить спутник из группировки — инвалидирует кэш группировки и список всех спутников.
+   */
   @Transactional
+  @Caching(evict = {
+      @CacheEvict(value = "constellation", key = "#constellationName"),
+      @CacheEvict(value = "satellites::all", allEntries = true)
+  })
   public boolean deleteSatellite(String constellationName, String satelliteName) {
     SatelliteConstellation constellation = repository.findByConstellationName(constellationName)
         .orElseThrow(
@@ -146,8 +152,7 @@ public class ConstellationService {
 
   @Transactional
   public Satellite satelliteByName(String constellationName, String name) {
-    SatelliteConstellation constellation = repository.findByConstellationName(
-            constellationName)
+    SatelliteConstellation constellation = repository.findByConstellationName(constellationName)
         .orElseThrow(
             () -> new IllegalArgumentException("Группировка не найдена: " + constellationName));
     Satellite satellite = satellitesRepository.findByName(name).orElseThrow(
@@ -163,5 +168,4 @@ public class ConstellationService {
   public ArrayList<SatelliteConstellation> constellations() {
     return (ArrayList<SatelliteConstellation>) repository.findAll();
   }
-
 }
