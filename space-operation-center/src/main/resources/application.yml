@@ -1,5 +1,5 @@
 server:
-port: ${SERVER_PORT}
+  port: ${SERVER_PORT}
 
 springdoc:
   swagger-ui:
@@ -11,10 +11,16 @@ management:
   endpoints:
     web:
       exposure:
-        include: "health,info"
+        include: "health,info,metrics,prometheus,caches"
   endpoint:
     health:
       show-details: always
+    caches:
+      enabled: true
+  metrics:
+    cache:
+      instrument:
+        auto: true
 
 spring:
   datasource:
@@ -33,6 +39,25 @@ spring:
     bootstrap-servers: kafka:9092
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+  # Redis
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+      connect-timeout: 2000ms
+
+  # Spring Cache
+  cache:
+    type: redis
+    redis:
+      time-to-live: 600000   # default 10 min (overridden per-cache below)
+      cache-null-values: false
+    cache-names:
+      - satellite
+      - satellites::all
+      - constellation
 
 grpc:
   client:
