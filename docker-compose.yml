@@ -12,6 +12,8 @@ services:
         condition: service_healthy
       telemetry-service:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       - SERVER_PORT=8080
       - SPRING_PROFILES_ACTIVE=docker
@@ -20,6 +22,8 @@ services:
       - DB_PASSWORD=postgres
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - KAFKA_TOPIC_SATELLITE_EVENTS=satellite-events
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     ports:
       - "8080:8080"
     networks:
@@ -139,6 +143,20 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: constellation-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
 
 volumes:
   postgres_data:
